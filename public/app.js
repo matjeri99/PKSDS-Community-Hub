@@ -9,14 +9,43 @@ let tab='home',adminRecord=null,adminRows=[],renderGeneration=0;
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function safeLink(v){try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch(e){return ''}}
+// A small safe subset of Markdown. Escape every user-supplied value; never render raw HTML.
+function inlineFormat(value){
+ const raw=String(value??'');
+ const tokens=/\*\*([^\n]+?)\*\*|\*([^*\n]+)\*|https?:\/\/[^\s<>"'*]+/gi;
+ let html='',pos=0;
+ for(const m of raw.matchAll(tokens)){
+  html+=esc(raw.slice(pos,m.index));
+  if(m[1]!==undefined)html+='<strong>'+esc(m[1])+'</strong>';
+  else if(m[2]!==undefined)html+='<em>'+esc(m[2])+'</em>';
+  else{
+   const trimmed=m[0].replace(/[.,;:!?)\]]+$/,'');
+   const link=safeLink(trimmed);
+   html+=link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">'+esc(trimmed)+'</a>'+esc(m[0].slice(trimmed.length)):esc(m[0]);
+  }
+  pos=m.index+m[0].length;
+ }
+ return html+esc(raw.slice(pos));
+}
+function richText(value){
+ return String(value??'').replace(/\r\n?/g,'\n').split('\n').map(line=>{
+  const heading=line.match(/^\s*#{1,6}\s+(.+)$/);
+  if(heading)return '<strong>'+inlineFormat(heading[1])+'</strong>';
+  const bullet=line.match(/^\s*[-*+]\s+(.+)$/);
+  return bullet?'• '+inlineFormat(bullet[1]):inlineFormat(line);
+ }).join('<br>');
+}
+function plainText(value){
+ return String(value??'').replace(/^\s*#{1,6}\s+/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/\*\*([^\n]+?)\*\*/g,'$1').replace(/\*([^*\n]+)\*/g,'$1');
+}
 function safeImg(v){return /^assets\/[\w-]+\.jpg$/.test(v||'')||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v||'')?v:''}
 function showToast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>$('toast').classList.remove('show'),3300)}
 function visible(group){return state[group].filter(x=>x.published!==false)}
 function initial(n){return n.split(/\s+/).filter(x=>x&&!['bin','binti'].includes(x.toLowerCase())).slice(0,2).map(x=>x[0].toUpperCase()).join('')}
-function excerpt(body){const text=String(body||'').trim().replace(/\s+/g,' ');return text.length>180?text.slice(0,176).trimEnd()+'…':text;}
+function excerpt(body){const text=plainText(body).trim().replace(/\s+/g,' ');return text.length>180?text.slice(0,176).trimEnd()+'…':text;}
 function card(item,group,i){const src=safeImg(item.image);return '<article class="article">'+(src?'<img src="'+esc(src)+'" alt="'+esc(item.title)+'" loading="lazy">':'')+'<div class="article-body"><span class="category '+(i%3===1?'orange':i%3===2?'blue':'')+'">'+esc(item.category||'Komuniti')+'</span><h3>'+esc(item.title)+'</h3><span class="date">'+esc(item.date||'')+'</span><p>'+esc(excerpt(item.body))+'</p><button class="article-button" data-detail="'+esc(group)+'" data-id="'+esc(item.id)+'">Baca seterusnya</button></div></article>'}
 function renderPublic(){
- $('hero-title').textContent=state.home.title;$('hero-desc').textContent=state.home.description;$('hero-image').src=safeImg(state.home.image)||DEFAULT.home.image;$('hero-caption').textContent=state.home.caption;$('hero-image').alt=state.home.caption||'Foto komuniti SDS';
+ $('hero-title').textContent=state.home.title;$('hero-desc').innerHTML=richText(state.home.description);$('hero-image').src=safeImg(state.home.image)||DEFAULT.home.image;$('hero-caption').textContent=state.home.caption;$('hero-image').alt=state.home.caption||'Foto komuniti SDS';
  $('news-list').innerHTML=visible('news').map((x,i)=>card(x,'news',i)).join('')||'<p class="empty">Tiada berita diterbitkan.</p>';
  $('notice-list').innerHTML=visible('notices').map((x,i)=>card(x,'notices',i)).join('')||'<p class="empty">Tiada pengumuman diterbitkan.</p>';
  $('activity-list').innerHTML=visible('activities').map((x,i)=>card(x,'activities',i)).join('')||'<p class="empty">Tiada aktiviti diterbitkan.</p>';
@@ -30,7 +59,7 @@ function dialogOpen(html){$('modal-content').innerHTML=html;dialog.showModal()}
 function closeDialog(){dialog.close()}
 dialog.querySelector('.close-modal').onclick=closeDialog;
 dialog.addEventListener('click',e=>{if(e.target===dialog)closeDialog()});
-$('public').addEventListener('click',e=>{let b=e.target.closest('[data-detail]');if(!b)return;const group=b.dataset.detail,item=state[group].find(x=>x.id===b.dataset.id);if(!item)return;const src=safeImg(item.image),link=safeLink(item.link);dialogOpen('<h2>'+esc(item.title)+'</h2>'+(src?'<img class="modalimg" src="'+esc(src)+'" alt="'+esc(item.title)+'">':'')+(item.date?'<p class="date">'+esc(item.date)+'</p>':'')+(item.body?'<p class="article-full">'+esc(item.body)+'</p>':'')+(link?'<a class="button primary" href="'+esc(link)+'" target="_blank" rel="noopener">Lihat maklumat asal</a>':''));});
+$('public').addEventListener('click',e=>{let b=e.target.closest('[data-detail]');if(!b)return;const group=b.dataset.detail,item=state[group].find(x=>x.id===b.dataset.id);if(!item)return;const src=safeImg(item.image),link=safeLink(item.link);dialogOpen('<h2>'+esc(item.title)+'</h2>'+(src?'<img class="modalimg" src="'+esc(src)+'" alt="'+esc(item.title)+'">':'')+(item.date?'<p class="date">'+esc(item.date)+'</p>':'')+(item.body?'<p class="article-full">'+richText(item.body)+'</p>':'')+(link?'<a class="button primary" href="'+esc(link)+'" target="_blank" rel="noopener">Lihat maklumat asal</a>':''));});
 function setPortalStatus(message){$('portal-status').textContent=message||'';$('portal-status').hidden=!message}
 const showError=e=>({ 'auth/popup-blocked':'Pelayar menyekat pop-up. Buka portal dalam Chrome/Safari dan benarkan pop-up.', 'auth/popup-closed-by-user':'Log masuk dibatalkan.', 'auth/unauthorized-domain':'Domain portal belum ditambah dalam Firebase Authentication.', 'permission-denied':'Akses tidak dibenarkan. Sila hubungi Super Admin.', 'unavailable':'Sambungan pangkalan data terganggu. Cuba lagi.' }[e?.code]||e?.message||'Ralat tidak diketahui.');
 async function loadPublic(){
@@ -94,7 +123,31 @@ $('logout').onclick=logout;$('login-logout').onclick=logout;
 $('google-login').onclick=async()=>{if(!backend)return;$('google-login').disabled=true;$('login-status').textContent='Sedang log masuk...';try{await backend.login()}catch(e){$('login-status').textContent=showError(e);$('google-login').disabled=false}};
 $('seed-btn').onclick=async()=>{if(role!=='super_admin'||!confirm('Import rekod arkib asal PKSDS ke pangkalan data baharu?'))return;$('seed-btn').disabled=true;try{await backend.seed(DEFAULT);$('seed-box').hidden=true;showToast('Data asal berjaya diimport.');await loadPublic();renderAdmin()}catch(e){showToast(showError(e));}finally{$('seed-btn').disabled=false}};
 function field(label,name,value='',type='text',required=false,max=180){return '<label>'+esc(label)+'<input type="'+type+'" name="'+name+'" value="'+esc(value)+'" maxlength="'+max+'" '+(required?'required':'')+'></label>'}
-function textarea(label,name,value='',required=false,max=8000){return '<label>'+esc(label)+'<textarea name="'+name+'" maxlength="'+max+'" '+(required?'required':'')+'>'+esc(value)+'</textarea></label>'}
+function textarea(label,name,value='',required=false,max=8000){
+ const rich=['body','description'].includes(name);
+ const input='<label>'+esc(label)+'<textarea name="'+name+'" maxlength="'+max+'" '+(required?'required':'')+'>'+esc(value)+'</textarea></label>';
+ if(!rich)return input;
+ return '<div class="rich-editor">'+input+'<div role="group" aria-label="Format teks" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:7px"><button type="button" class="button outline" data-format="bold" aria-label="Tebalkan teks"><strong>B</strong>&nbsp; Tebal</button><button type="button" class="button outline" data-format="italic" aria-label="Condongkan teks"><em>I</em>&nbsp; Italic</button></div><small>Pilih teks dan tekan butang format. Pautan web menjadi pautan boleh klik.</small><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--green);font-weight:650">Pratonton teks</summary><div data-rich-preview style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:6px;overflow-wrap:anywhere;font-weight:400"></div></details></div>';
+}
+function bindRichEditor(form){
+ form.querySelectorAll('.rich-editor').forEach(editor=>{
+  const input=editor.querySelector('textarea'),preview=editor.querySelector('[data-rich-preview]');
+  const update=()=>{preview.innerHTML=richText(input.value)};
+  input.addEventListener('input',update);update();
+  editor.querySelectorAll('[data-format]').forEach(button=>{
+   button.addEventListener('mousedown',e=>e.preventDefault());
+   button.addEventListener('click',()=>{
+    const start=input.selectionStart,end=input.selectionEnd;
+    const marker=button.dataset.format==='bold'?'**':'*',label=button.dataset.format==='bold'?'teks tebal':'teks italic';
+    const selected=input.value.slice(start,end)||label;
+    const replacement=marker+selected+marker;
+    if(input.value.length-(end-start)+replacement.length>input.maxLength){showToast('Teks melebihi had aksara.');return}
+    input.setRangeText(replacement,start,end,'select');input.focus();
+    input.setSelectionRange(start+marker.length,start+marker.length+selected.length);update();
+   });
+  });
+ });
+}
 function imgField(src,label='Gambar'){return '<label>'+esc(label)+'<input type="file" accept="image/jpeg,image/png,image/webp" name="imageUpload"><small>JPG, PNG atau WebP. Sistem mengecilkan gambar secara automatik untuk menjimatkan kuota.</small></label><img class="previewimg" '+(safeImg(src)?'src="'+esc(safeImg(src))+'"':'hidden')+' alt="Pratonton gambar">'}
 async function readImage(file){
  if(!file)return null;if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Pilih JPG, PNG atau WebP sahaja.');if(file.size>16*1024*1024)throw Error('Saiz fail asal maksimum 16 MB.');
@@ -115,7 +168,7 @@ function bindPreview(form){
  let file=form.querySelector('[name=imageUpload]');if(file)file.onchange=async()=>{try{let v=await readImage(file.files[0]);if(v){let p=form.querySelector('.previewimg');p.src=v;p.hidden=false}}catch(e){file.value='';showToast(showError(e))}};
 }
 function formSubmit(form,cb){
- bindPreview(form);form.onsubmit=async e=>{e.preventDefault();let b=form.querySelector('[type=submit]');b.disabled=true;try{const f=new FormData(form);const file=f.get('imageUpload');const pic=file&&file.size?await readImage(file):null;await cb(f,pic)}catch(e){showToast(showError(e))}finally{b.disabled=false}};
+ bindPreview(form);bindRichEditor(form);form.onsubmit=async e=>{e.preventDefault();let b=form.querySelector('[type=submit]');b.disabled=true;try{const f=new FormData(form);const file=f.get('imageUpload');const pic=file&&file.size?await readImage(file):null;await cb(f,pic)}catch(e){showToast(showError(e))}finally{b.disabled=false}};
 }
 function formEnd(label='Simpan & terbitkan'){return '<div class="formactions"><button type="submit" class="button primary">'+esc(label)+'</button></div></form>'}
 async function refreshAfterWrite(){showToast('Perubahan berjaya disimpan ke pangkalan data.');await loadPublic();renderAdmin()}
