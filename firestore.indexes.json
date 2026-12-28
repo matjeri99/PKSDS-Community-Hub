@@ -45,6 +45,36 @@
       "collectionGroup": "news",
       "fieldPath": "body",
       "indexes": []
+    },
+    {
+      "collectionGroup": "activities",
+      "fieldPath": "image2",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "activities",
+      "fieldPath": "image3",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "activities",
+      "fieldPath": "image4",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "gallery",
+      "fieldPath": "image2",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "gallery",
+      "fieldPath": "image3",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "gallery",
+      "fieldPath": "image4",
+      "indexes": []
     }
   ]
 }
