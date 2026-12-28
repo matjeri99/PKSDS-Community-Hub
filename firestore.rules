@@ -28,15 +28,23 @@ service cloud.firestore {
       return d.published is bool && d.sort is int && rev(d);
     }
     function img(d) { return stringField(d, 'image', 200000); }
+    // Optional contiguous extra photo slots; only Activity and Gallery permit these.
+    // Four strings of at most 200 KB each leave headroom under the document size limit.
+    function extraPhotos(d) {
+      return (!('image2' in d) || (nonempty(d, 'image', 200000) && nonempty(d, 'image2', 200000)))
+        && (!('image3' in d) || ('image2' in d && nonempty(d, 'image3', 200000)))
+        && (!('image4' in d) || ('image3' in d && nonempty(d, 'image4', 200000)));
+    }
     function link(d) { return !('link' in d) || stringField(d, 'link', 2048); }
     function validRecord(g, d) {
       return common(d) && (
         (g == 'members' && d.keys().hasOnly(['name','role','image','published','sort','rev'])
           && nonempty(d,'name',160) && nonempty(d,'role',120) && img(d))
-        || (g == 'gallery' && d.keys().hasOnly(['title','image','published','sort','rev'])
-          && nonempty(d,'title',160) && nonempty(d,'image',200000))
+        || (g == 'gallery' && d.keys().hasOnly(['title','image','image2','image3','image4','published','sort','rev'])
+          && nonempty(d,'title',160) && nonempty(d,'image',200000) && extraPhotos(d))
         || ((g == 'news' || g == 'notices' || g == 'activities')
-          && d.keys().hasOnly(['title','category','date','body','link','image','published','sort','rev'])
+          && d.keys().hasOnly(['title','category','date','body','link','image','image2','image3','image4','published','sort','rev'])
+          && (g == 'activities' ? extraPhotos(d) : !d.keys().hasAny(['image2','image3','image4']))
           && nonempty(d,'title',180) && nonempty(d,'category',60)
           && stringField(d,'date',80) && nonempty(d,'body',8000)
           && link(d) && (!('image' in d) || img(d)))
