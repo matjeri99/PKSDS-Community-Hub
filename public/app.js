@@ -124,16 +124,30 @@ $('google-login').onclick=async()=>{if(!backend)return;$('google-login').disable
 $('seed-btn').onclick=async()=>{if(role!=='super_admin'||!confirm('Import rekod arkib asal PKSDS ke pangkalan data baharu?'))return;$('seed-btn').disabled=true;try{await backend.seed(DEFAULT);$('seed-box').hidden=true;showToast('Data asal berjaya diimport.');await loadPublic();renderAdmin()}catch(e){showToast(showError(e));}finally{$('seed-btn').disabled=false}};
 function field(label,name,value='',type='text',required=false,max=180){return '<label>'+esc(label)+'<input type="'+type+'" name="'+name+'" value="'+esc(value)+'" maxlength="'+max+'" '+(required?'required':'')+'></label>'}
 function textarea(label,name,value='',required=false,max=8000){
- const rich=['body','description'].includes(name);
- const input='<label>'+esc(label)+'<textarea name="'+name+'" maxlength="'+max+'" '+(required?'required':'')+'>'+esc(value)+'</textarea></label>';
+ const rich=['body','description'].includes(name),isBody=name==='body';
+ const input='<label>'+esc(label)+'<textarea name="'+name+'" maxlength="'+max+'" rows="'+(isBody?12:5)+'" '+(rich?'style="min-height:'+(isBody?'280px':'125px')+';line-height:1.55" ':'')+(required?'required':'')+'>'+esc(value)+'</textarea></label>';
  if(!rich)return input;
- return '<div class="rich-editor">'+input+'<div role="group" aria-label="Format teks" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:7px"><button type="button" class="button outline" data-format="bold" aria-label="Tebalkan teks"><strong>B</strong>&nbsp; Tebal</button><button type="button" class="button outline" data-format="italic" aria-label="Condongkan teks"><em>I</em>&nbsp; Italic</button></div><small>Pilih teks dan tekan butang format. Pautan web menjadi pautan boleh klik.</small><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--green);font-weight:650">Pratonton teks</summary><div data-rich-preview style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:6px;overflow-wrap:anywhere;font-weight:400"></div></details></div>';
+ const hint=isBody?'Masukkan artikel penuh di sini. Kad berita hanya memaparkan ringkasan; pembaca boleh tekan Baca seterusnya.':'Penerangan ringkas muka hadapan (maksimum 1,000 aksara). Untuk artikel penuh, gunakan menu Berita → Tambah rekod.';
+ return '<div class="rich-editor">'+input+'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px"><small>'+esc(hint)+'</small><small data-char-count style="white-space:nowrap;font-weight:650"></small></div><div role="group" aria-label="Format teks" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:7px"><button type="button" class="button outline" data-format="bold" aria-label="Tebalkan teks"><strong>B</strong>&nbsp; Tebal</button><button type="button" class="button outline" data-format="italic" aria-label="Condongkan teks"><em>I</em>&nbsp; Italic</button></div><small>Pilih teks dan tekan butang format. Pautan web menjadi pautan boleh klik.</small><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--green);font-weight:650">Pratonton teks</summary><div data-rich-preview style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:6px;overflow-wrap:anywhere;font-weight:400"></div></details></div>';
 }
 function bindRichEditor(form){
  form.querySelectorAll('.rich-editor').forEach(editor=>{
-  const input=editor.querySelector('textarea'),preview=editor.querySelector('[data-rich-preview]');
-  const update=()=>{preview.innerHTML=richText(input.value)};
+  const input=editor.querySelector('textarea'),preview=editor.querySelector('[data-rich-preview]'),count=editor.querySelector('[data-char-count]');
+  const update=()=>{
+   preview.innerHTML=richText(input.value);
+   count.textContent=input.value.length.toLocaleString('ms-MY')+' / '+input.maxLength.toLocaleString('ms-MY')+' aksara';
+   count.style.color=input.value.length>=input.maxLength?'#a04434':'';
+  };
   input.addEventListener('input',update);update();
+  input.addEventListener('paste',e=>{
+   const pasted=e.clipboardData?.getData('text/plain');
+   if(pasted==null)return;
+   const length=input.value.length-(input.selectionEnd-input.selectionStart)+pasted.replace(/\r\n?/g,'\n').length;
+   if(length>input.maxLength){
+    e.preventDefault();
+    showToast(input.name==='description'?'Terlalu panjang untuk muka hadapan. Gunakan menu Berita untuk artikel penuh.':'Teks melebihi had '+input.maxLength.toLocaleString('ms-MY')+' aksara. Pendekkan artikel dahulu.');
+   }
+  });
   editor.querySelectorAll('[data-format]').forEach(button=>{
    button.addEventListener('mousedown',e=>e.preventDefault());
    button.addEventListener('click',()=>{
