@@ -39,18 +39,42 @@ function plainText(value){
  return String(value??'').replace(/^\s*#{1,6}\s+/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/\*\*([^\n]+?)\*\*/g,'$1').replace(/\*([^*\n]+)\*/g,'$1');
 }
 function safeImg(v){return /^assets\/[\w-]+\.jpg$/.test(v||'')||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v||'')?v:''}
+const PHOTO_KEYS=['image','image2','image3','image4'];
+const multiPhotos=group=>group==='activities'||group==='gallery';
+function recordPhotos(item,group){
+ return (multiPhotos(group)?PHOTO_KEYS:['image']).map(k=>safeImg(item[k])).filter(Boolean);
+}
+function photoMosaic(item,group){
+ const photos=recordPhotos(item,group);
+ if(!photos.length)return '';
+ const images=photos.map((src,i)=>'<img src="'+esc(src)+'" alt="'+esc(item.title)+(photos.length>1?' — gambar '+(i+1):'')+'" loading="lazy">');
+ return photos.length===1?images[0]:'<div class="photo-mosaic multi-'+photos.length+'">'+images.join('')+'</div>';
+}
+function modalPhotos(item,group){
+ const photos=recordPhotos(item,group);
+ if(!photos.length)return '';
+ if(photos.length===1)return '<img class="modalimg" src="'+esc(photos[0])+'" alt="'+esc(item.title)+'">';
+ return '<div class="modal-photo-grid">'+photos.map((src,i)=>'<button type="button" class="modal-photo" aria-label="Besarkan gambar '+(i+1)+'" aria-pressed="false"><img src="'+esc(src)+'" alt="'+esc(item.title)+' — gambar '+(i+1)+'" loading="lazy"></button>').join('')+'</div><p class="photo-help">Tekan gambar untuk besarkan.</p>';
+}
+function applyPhotoSlots(item,pics,formData){
+ const photos=PHOTO_KEYS.map((k,i)=>pics[i]||(!formData.get('removePhoto'+(i+1))?safeImg(item[k]):'')).filter(Boolean);
+ PHOTO_KEYS.forEach(k=>delete item[k]);
+ item.image=photos[0]||'';
+ photos.slice(1).forEach((src,i)=>item[PHOTO_KEYS[i+1]]=src);
+ return item;
+}
 function showToast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>$('toast').classList.remove('show'),3300)}
 function visible(group){return state[group].filter(x=>x.published!==false)}
 function initial(n){return n.split(/\s+/).filter(x=>x&&!['bin','binti'].includes(x.toLowerCase())).slice(0,2).map(x=>x[0].toUpperCase()).join('')}
 function excerpt(body){const text=plainText(body).trim().replace(/\s+/g,' ');return text.length>180?text.slice(0,176).trimEnd()+'…':text;}
-function card(item,group,i){const src=safeImg(item.image);return '<article class="article">'+(src?'<img src="'+esc(src)+'" alt="'+esc(item.title)+'" loading="lazy">':'')+'<div class="article-body"><span class="category '+(i%3===1?'orange':i%3===2?'blue':'')+'">'+esc(item.category||'Komuniti')+'</span><h3>'+esc(item.title)+'</h3><span class="date">'+esc(item.date||'')+'</span><p>'+esc(excerpt(item.body))+'</p><button class="article-button" data-detail="'+esc(group)+'" data-id="'+esc(item.id)+'">Baca seterusnya</button></div></article>'}
+function card(item,group,i){return '<article class="article">'+photoMosaic(item,group)+'<div class="article-body"><span class="category '+(i%3===1?'orange':i%3===2?'blue':'')+'">'+esc(item.category||'Komuniti')+'</span><h3>'+esc(item.title)+'</h3><span class="date">'+esc(item.date||'')+'</span><p>'+esc(excerpt(item.body))+'</p><button class="article-button" data-detail="'+esc(group)+'" data-id="'+esc(item.id)+'">Baca seterusnya</button></div></article>'}
 function renderPublic(){
  $('hero-title').textContent=state.home.title;$('hero-desc').innerHTML=richText(state.home.description);$('hero-image').src=safeImg(state.home.image)||DEFAULT.home.image;$('hero-caption').textContent=state.home.caption;$('hero-image').alt=state.home.caption||'Foto komuniti SDS';
  $('news-list').innerHTML=visible('news').map((x,i)=>card(x,'news',i)).join('')||'<p class="empty">Tiada berita diterbitkan.</p>';
  $('notice-list').innerHTML=visible('notices').map((x,i)=>card(x,'notices',i)).join('')||'<p class="empty">Tiada pengumuman diterbitkan.</p>';
  $('activity-list').innerHTML=visible('activities').map((x,i)=>card(x,'activities',i)).join('')||'<p class="empty">Tiada aktiviti diterbitkan.</p>';
  $('member-list').innerHTML=visible('members').map(x=>{let src=safeImg(x.image);return '<article class="member"><div class="avatar">'+(src?'<img src="'+esc(src)+'" alt="Gambar '+esc(x.name)+'">':esc(initial(x.name)))+'</div><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.role)+'</small></div></article>'}).join('')||'<p class="empty">Maklumat jawatankuasa belum tersedia.</p>';
- $('gallery-list').innerHTML=visible('gallery').filter(x=>safeImg(x.image)).map(x=>'<button data-detail="gallery" data-id="'+esc(x.id)+'"><img src="'+esc(safeImg(x.image))+'" alt="'+esc(x.title)+'" loading="lazy"><span>'+esc(x.title)+'</span></button>').join('')||'<p class="empty">Tiada gambar diterbitkan.</p>';
+ $('gallery-list').innerHTML=visible('gallery').filter(x=>recordPhotos(x,'gallery').length).map(x=>'<button data-detail="gallery" data-id="'+esc(x.id)+'">'+photoMosaic(x,'gallery')+'<span>'+esc(x.title)+'</span></button>').join('')||'<p class="empty">Tiada gambar diterbitkan.</p>';
  for(const [id,value] of [['whatsapp-link',state.contact.whatsapp],['facebook-link',state.contact.facebook],['facebook-top',state.contact.facebook]]){const url=safeLink(value);$(id).hidden=!url;if(url)$(id).href=url;}
  $('year').textContent=new Date().getFullYear();
 }
@@ -58,8 +82,8 @@ const dialog=$('modal');
 function dialogOpen(html){$('modal-content').innerHTML=html;dialog.showModal()}
 function closeDialog(){dialog.close()}
 dialog.querySelector('.close-modal').onclick=closeDialog;
-dialog.addEventListener('click',e=>{if(e.target===dialog)closeDialog()});
-$('public').addEventListener('click',e=>{let b=e.target.closest('[data-detail]');if(!b)return;const group=b.dataset.detail,item=state[group].find(x=>x.id===b.dataset.id);if(!item)return;const src=safeImg(item.image),link=safeLink(item.link);dialogOpen('<h2>'+esc(item.title)+'</h2>'+(src?'<img class="modalimg" src="'+esc(src)+'" alt="'+esc(item.title)+'">':'')+(item.date?'<p class="date">'+esc(item.date)+'</p>':'')+(item.body?'<p class="article-full">'+richText(item.body)+'</p>':'')+(link?'<a class="button primary" href="'+esc(link)+'" target="_blank" rel="noopener">Lihat maklumat asal</a>':''));});
+dialog.addEventListener('click',e=>{if(e.target===dialog){closeDialog();return}const photo=e.target.closest('.modal-photo');if(photo){const expanded=photo.classList.toggle('is-expanded');photo.setAttribute('aria-pressed',String(expanded));}});
+$('public').addEventListener('click',e=>{let b=e.target.closest('[data-detail]');if(!b)return;const group=b.dataset.detail,item=state[group].find(x=>x.id===b.dataset.id);if(!item)return;const link=safeLink(item.link);dialogOpen('<h2>'+esc(item.title)+'</h2>'+modalPhotos(item,group)+(item.date?'<p class="date">'+esc(item.date)+'</p>':'')+(item.body?'<p class="article-full">'+richText(item.body)+'</p>':'')+(link?'<a class="button primary" href="'+esc(link)+'" target="_blank" rel="noopener">Lihat maklumat asal</a>':''));});
 function setPortalStatus(message){$('portal-status').textContent=message||'';$('portal-status').hidden=!message}
 const showError=e=>({ 'auth/popup-blocked':'Pelayar menyekat pop-up. Buka portal dalam Chrome/Safari dan benarkan pop-up.', 'auth/popup-closed-by-user':'Log masuk dibatalkan.', 'auth/unauthorized-domain':'Domain portal belum ditambah dalam Firebase Authentication.', 'permission-denied':'Akses tidak dibenarkan. Sila hubungi Super Admin.', 'unavailable':'Sambungan pangkalan data terganggu. Cuba lagi.' }[e?.code]||e?.message||'Ralat tidak diketahui.');
 async function loadPublic(){
@@ -75,9 +99,9 @@ const meta={
  home:['Pengurusan laman utama','Ubah tajuk sambutan, penerangan dan gambar utama.'],
  news:['Pengurusan berita','Terbitkan artikel, laporan komuniti dan gambar muka hadapan.'],
  notices:['Pengurusan pengumuman','Tambah makluman, edit maklumat atau simpan sebagai draf.'],
- activities:['Pengurusan aktiviti','Urus program dan arkib aktiviti komuniti.'],
+ activities:['Pengurusan aktiviti','Urus program dan arkib aktiviti komuniti. Sehingga 4 gambar bagi setiap rekod.'],
  members:['Pengurusan jawatankuasa','Kemaskini nama, jawatan serta foto AJK.'],
- gallery:['Pengurusan galeri','Muat naik foto dan kemaskini kapsyen.'],
+ gallery:['Pengurusan galeri','Muat naik sehingga 4 foto bagi setiap rekod galeri dan kemaskini kapsyen.'],
  contact:['Pengurusan pautan rasmi','Kemaskini saluran komunikasi persatuan.'],
  admins:['Akses pentadbir','Lantik atau nyahaktifkan pentadbir berdasarkan emel Google.']
 };
@@ -162,7 +186,13 @@ function bindRichEditor(form){
   });
  });
 }
-function imgField(src,label='Gambar'){return '<label>'+esc(label)+'<input type="file" accept="image/jpeg,image/png,image/webp" name="imageUpload"><small>JPG, PNG atau WebP. Sistem mengecilkan gambar secara automatik untuk menjimatkan kuota.</small></label><img class="previewimg" '+(safeImg(src)?'src="'+esc(safeImg(src))+'"':'hidden')+' alt="Pratonton gambar">'}
+function imgField(src,label='Gambar',slot=1,multi=false){
+ const safe=safeImg(src),name='imageUpload'+(slot===1?'':slot);
+ return '<div class="photo-slot"><label>'+esc(label)+'<input type="file" accept="image/jpeg,image/png,image/webp" name="'+name+'">'+(multi?'':'<small>JPG, PNG atau WebP. Sistem mengecilkan gambar secara automatik untuk menjimatkan kuota.</small>')+'</label><img class="previewimg" '+(safe?'src="'+esc(safe)+'"':'hidden')+' alt="Pratonton gambar '+slot+'">'+(multi&&safe?'<label class="remove-photo"><input type="checkbox" name="removePhoto'+slot+'"> Buang gambar ini</label>':'')+'</div>';
+}
+function multiImgFields(item){
+ return '<div class="photo-fields" data-multi-photos><strong>Gambar (maksimum 4)</strong><small>Pilih JPG, PNG atau WebP. Gambar pertama menjadi muka hadapan. Gambar lama dikekalkan kecuali diganti atau dibuang.</small><div class="photo-input-grid">'+PHOTO_KEYS.map((k,i)=>imgField(item[k],'Gambar '+(i+1)+(i===0?' (utama)':''),i+1,true)).join('')+'</div></div>';
+}
 async function readImage(file){
  if(!file)return null;if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Pilih JPG, PNG atau WebP sahaja.');if(file.size>16*1024*1024)throw Error('Saiz fail asal maksimum 16 MB.');
  let bmp=await createImageBitmap(file);
@@ -179,10 +209,29 @@ async function readImage(file){
  }finally{bmp.close()}
 }
 function bindPreview(form){
- let file=form.querySelector('[name=imageUpload]');if(file)file.onchange=async()=>{try{let v=await readImage(file.files[0]);if(v){let p=form.querySelector('.previewimg');p.src=v;p.hidden=false}}catch(e){file.value='';showToast(showError(e))}};
+ form.querySelectorAll('.photo-slot').forEach(slot=>{
+  const input=slot.querySelector('input[type=file]'),preview=slot.querySelector('.previewimg'),remove=slot.querySelector('input[type=checkbox]'),original=preview.getAttribute('src')||'';
+  let generation=0;
+  function display(src){if(src){preview.src=src;preview.hidden=false}else{preview.removeAttribute('src');preview.hidden=true}}
+  input.onchange=async()=>{
+   const gen=++generation;
+   if(remove)remove.checked=false;
+   if(!input.files[0]){display(original);return}
+   try{const v=await readImage(input.files[0]);if(gen===generation)display(v||original)}
+   catch(err){if(gen===generation){input.value='';display(original);showToast(showError(err))}}
+  };
+  if(remove)remove.onchange=()=>{generation++;input.value='';display(remove.checked?'':original)};
+ });
 }
 function formSubmit(form,cb){
- bindPreview(form);bindRichEditor(form);form.onsubmit=async e=>{e.preventDefault();let b=form.querySelector('[type=submit]');b.disabled=true;try{const f=new FormData(form);const file=f.get('imageUpload');const pic=file&&file.size?await readImage(file):null;await cb(f,pic)}catch(e){showToast(showError(e))}finally{b.disabled=false}};
+ bindPreview(form);bindRichEditor(form);form.onsubmit=async e=>{
+  e.preventDefault();let b=form.querySelector('[type=submit]');b.disabled=true;
+  try{
+   const f=new FormData(form),pics=[],multi=!!form.querySelector('[data-multi-photos]');
+   for(let i=0;i<(multi?4:1);i++){const file=f.get('imageUpload'+(i?i+1:''));pics.push(file&&file.size?await readImage(file):null)}
+   await cb(f,pics[0],pics)
+  }catch(e){showToast(showError(e))}finally{b.disabled=false}
+ };
 }
 function formEnd(label='Simpan & terbitkan'){return '<div class="formactions"><button type="submit" class="button primary">'+esc(label)+'</button></div></form>'}
 async function refreshAfterWrite(){showToast('Perubahan berjaya disimpan ke pangkalan data.');await loadPublic();renderAdmin()}
@@ -207,7 +256,7 @@ async function renderAdmin(){
   const rows=await backend.list(group,true,role);if(generation!==renderGeneration)return;adminRows=rows;
   if(group==='admins'){renderAccess(rows);return}
   let count=rows.length;
-  target.innerHTML='<div class="admin-listhead"><h3>'+count+' rekod'+(count>=100?' (had paparan)':'')+'</h3><button class="button primary" id="newrecord">+ Tambah rekod</button></div><div class="adminlist">'+(count?rows.map(x=>'<div class="adminrow">'+(safeImg(x.image)?'<img class="listimg" src="'+esc(safeImg(x.image))+'" alt="">':'')+'<div class="info"><strong>'+esc(x.title||x.name)+'</strong><small>'+esc(x.role||x.date||'')+'</small><span class="state-pill '+(x.published===false?'draft':'')+'">'+(x.published===false?'Draf':'Diterbitkan')+'</span></div><button data-edit="'+esc(x.id)+'">Edit</button><button class="delete" data-delete="'+esc(x.id)+'">Padam</button></div>').join(''):'<p class="empty">Belum ada rekod.</p>')+'</div>';
+  target.innerHTML='<div class="admin-listhead"><h3>'+count+' rekod'+(count>=100?' (had paparan)':'')+'</h3><button class="button primary" id="newrecord">+ Tambah rekod</button></div><div class="adminlist">'+(count?rows.map(x=>'<div class="adminrow">'+(safeImg(x.image)?'<img class="listimg" src="'+esc(safeImg(x.image))+'" alt="">':'')+'<div class="info"><strong>'+esc(x.title||x.name)+'</strong><small>'+esc(x.role||x.date||'')+(multiPhotos(group)?' · '+recordPhotos(x,group).length+' gambar':'')+'</small><span class="state-pill '+(x.published===false?'draft':'')+'">'+(x.published===false?'Draf':'Diterbitkan')+'</span></div><button data-edit="'+esc(x.id)+'">Edit</button><button class="delete" data-delete="'+esc(x.id)+'">Padam</button></div>').join(''):'<p class="empty">Belum ada rekod.</p>')+'</div>';
   $('newrecord').onclick=()=>editor(group,null);
   target.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editor(group,rows.find(x=>x.id===b.dataset.edit)));
   target.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{let x=rows.find(i=>i.id===b.dataset.delete);if(!x||!confirm('Padam rekod "'+(x.title||x.name)+'" daripada portal?'))return;b.disabled=true;try{await backend.remove(group,x.id,x.rev);await refreshAfterWrite()}catch(e){showToast(showError(e));b.disabled=false}});
@@ -217,12 +266,12 @@ function editor(group,record){
  if(!allowed(group))return;
  let x=record||{id:crypto.randomUUID(),published:true,image:'',rev:0,sort:Date.now()},edit=!!record,content='';
  if(group==='members')content=field('Nama penuh','name',x.name,'text',true,160)+field('Jawatan','role',x.role,'text',true,120)+imgField(x.image,'Gambar AJK (pilihan)');
- else if(group==='gallery')content=field('Kapsyen gambar','title',x.title,'text',true,160)+imgField(x.image);
- else content=field('Tajuk','title',x.title,'text',true)+field('Kategori','category',x.category,'text',true,60)+field('Tarikh / label tarikh','date',x.date,'text',false,80)+textarea(group==='news'?'Artikel penuh':'Keterangan','body',x.body,true)+(group==='activities'?imgField(x.image,'Gambar program'):group==='news'?imgField(x.image,'Gambar muka hadapan (pilihan)'):'')+field('Pautan maklumat lanjut (pilihan)','link',x.link,'url',false,2048);
+ else if(group==='gallery')content=field('Kapsyen galeri','title',x.title,'text',true,160)+multiImgFields(x);
+ else content=field('Tajuk','title',x.title,'text',true)+field('Kategori','category',x.category,'text',true,60)+field('Tarikh / label tarikh','date',x.date,'text',false,80)+textarea(group==='news'?'Artikel penuh':'Keterangan','body',x.body,true)+(group==='activities'?multiImgFields(x):group==='news'?imgField(x.image,'Gambar muka hadapan (pilihan)'):'')+field('Pautan maklumat lanjut (pilihan)','link',x.link,'url',false,2048);
  content+='<label>Status penerbitan<select name="published"><option value="yes" '+(x.published!==false?'selected':'')+'>Terbitkan di portal</option><option value="no" '+(x.published===false?'selected':'')+'>Draf (sorok daripada umum)</option></select></label>';
  dialogOpen('<h2>'+(edit?'Edit rekod':'Tambah rekod')+'</h2><form id="recordform"><div class="fields">'+content+'</div><div class="formactions"><button type="button" class="button outline" id="cancelrecord">Batal</button><button class="button primary" type="submit">Simpan</button></div></form>');
  $('cancelrecord').onclick=closeDialog;
- formSubmit($('recordform'),async(f,pic)=>{let n={...x};for(const k of ['name','role','title','category','date','body','link'])if(f.has(k))n[k]=String(f.get(k)).trim();n.published=f.get('published')==='yes';if(pic)n.image=pic;
+ formSubmit($('recordform'),async(f,pic,pics)=>{let n={...x};for(const k of ['name','role','title','category','date','body','link'])if(f.has(k))n[k]=String(f.get(k)).trim();n.published=f.get('published')==='yes';if(multiPhotos(group))applyPhotoSlots(n,pics,f);else if(pic)n.image=pic;
  if(group==='gallery'&&!n.image)throw Error('Sila pilih gambar untuk galeri.');
  if(group==='members'&&(!n.name||!n.role)||group!=='members'&&(!n.title)||['news','notices','activities'].includes(group)&&(!n.category||!n.body))throw Error('Sila lengkapkan medan wajib.');
  if(n.link&&!safeLink(n.link))throw Error('Gunakan pautan HTTP atau HTTPS.');
