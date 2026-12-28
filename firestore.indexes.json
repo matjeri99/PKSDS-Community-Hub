@@ -1,0 +1,50 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "settings",
+      "fieldPath": "image",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "activities",
+      "fieldPath": "image",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "members",
+      "fieldPath": "image",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "gallery",
+      "fieldPath": "image",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "notices",
+      "fieldPath": "image",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "notices",
+      "fieldPath": "body",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "activities",
+      "fieldPath": "body",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "news",
+      "fieldPath": "image",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "news",
+      "fieldPath": "body",
+      "indexes": []
+    }
+  ]
+}

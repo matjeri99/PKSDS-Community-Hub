@@ -1,0 +1,14 @@
+{
+  "name": "pksds-community-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check public/app.js && node --check public/firebase-store.js && node --check public/seed-data.js",
+    "test:rules": "firebase emulators:exec --project demo-pksds --only firestore 'node --test tests/firestore.test.js'"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.19.0",
+    "firebase-tools": "14.27.0"
+  }
+}

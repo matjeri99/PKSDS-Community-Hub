@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Portal Persatuan Komuniti Seri Damai Sejahtera.">
+<title>PKSDS • Komuniti Seri Damai Sejahtera</title>
+<link rel="icon" href="assets/home-0.jpg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header" id="site-header">
+ <div class="topline"><div class="wrap topinner"><span>Persatuan Komuniti Seri Damai Sejahtera</span><a id="facebook-top" href="https://www.facebook.com/groups/318344716963480" target="_blank" rel="noopener">Facebook Komuniti</a></div></div>
+ <div class="wrap navinner">
+  <a class="brand" href="#utama"><img src="assets/home-0.jpg" alt="Logo PKSDS"><span><strong>PKSDS.</strong><small>Seri Damai Sejahtera</small></span></a>
+  <button class="mobile-menu" type="button" aria-expanded="false" aria-label="Menu" id="menubtn">☰</button>
+  <nav id="nav" aria-label="Navigasi utama">
+   <a href="#utama">Utama</a><a href="#berita">Berita</a><a href="#pengumuman">Pengumuman</a><a href="#aktiviti">Aktiviti</a><a href="#ajk">Jawatankuasa</a><a href="#galeri">Galeri</a><a href="#hubungi">Hubungi</a>
+  </nav>
+ </div>
+</header>
+<div id="portal-status" role="status" hidden></div>
+<main id="public">
+ <section class="hero" id="utama">
+  <div class="wrap herogrid">
+   <div class="herocopy"><span class="welcome"><span class="sun">✳</span> Selamat datang, warga SDS!</span><h1 id="hero-title"></h1><p id="hero-desc"></p><div class="buttons"><a class="button primary" href="#berita">Berita komuniti</a><a class="button outline" href="#tentang">Kenali kami</a></div><div class="registered"><span class="check">✓</span><span>Persatuan berdaftar ROS sejak <strong>12 November 2024</strong></span></div></div>
+   <div class="hero-photo"><img id="hero-image" src="assets/merdeka-3.jpg" alt="Kenangan sambutan kemerdekaan bersama warga SDS"><span class="photocaption" id="hero-caption">Kenangan Sambutan Merdeka SDS, 2022</span><div class="corner"></div></div>
+  </div>
+ </section>
+ <div class="wrap quicklinks" aria-label="Pautan cepat">
+  <a href="#berita"><span class="qicon yellow">◉</span><div><strong>Berita komuniti</strong><small>Laporan & kisah warga</small></div></a>
+  <a href="#pengumuman"><span class="qicon mint">▦</span><div><strong>Pengumuman</strong><small>Hebahan & makluman</small></div></a>
+  <a href="#keselamatan"><span class="qicon peach">✚</span><div><strong>Keselamatan</strong><small>Jaga komuniti kita</small></div></a>
+  <a href="#hubungi"><span class="qicon blue">✉</span><div><strong>Hubungi AJK</strong><small>Kenali saluran rasmi</small></div></a>
+ </div>
+ <section class="section wrap" id="berita"><div class="sectionhead"><div><span class="eyebrow coral">BERITA KOMUNITI</span><h2>Kisah & perkembangan SDS</h2></div></div><div id="news-list" class="cards news-cards"></div></section>
+ <section class="section wrap" id="pengumuman"><div class="sectionhead"><div><span class="eyebrow coral">BULETIN KOMUNITI</span><h2>Pengumuman & makluman</h2></div></div><div id="notice-list" class="cards notice-cards"></div></section>
+ <section class="section activity-section" id="aktiviti"><div class="wrap"><div class="sectionhead"><div><span class="eyebrow">BERSAMA-SAMA</span><h2>Kenangan aktiviti kita</h2></div><a class="smalllink" href="https://sites.google.com/view/pksds/acara" target="_blank" rel="noopener">Arkib acara asal</a></div><div id="activity-list" class="cards"></div></div></section>
+ <section class="section wrap about" id="tentang">
+  <div class="about-photo"><img src="assets/denggi-3.jpg" alt="Warga SDS bersama selepas aktiviti gotong-royong"><span>Komuniti yang saling membantu.</span></div>
+  <div class="about-copy"><span class="eyebrow coral">MENGENAI PKSDS</span><h2>Jiran sepakat,<br>hidup lebih bermakna.</h2><p>Persatuan Komuniti Seri Damai Sejahtera ditubuhkan untuk menyatukan warga SDS dan mewujudkan kawasan kediaman yang harmonis, selamat dan sejahtera.</p><ul class="values"><li>Memupuk semangat kejiranan dan perpaduan.</li><li>Menjaga kebajikan dan keselamatan penduduk.</li><li>Menggalakkan kebersihan dan keceriaan perumahan.</li><li>Mewujudkan aktiviti sosial, sukan dan pendidikan.</li></ul><a class="smalllink" href="https://sites.google.com/view/pksds" target="_blank" rel="noopener">Rujuk profil persatuan</a></div>
+ </section>
+ <section class="section committee-section" id="ajk"><div class="wrap"><div class="sectionhead"><div><span class="eyebrow">ORANG DI SEBALIK KOMUNITI</span><h2>Barisan jawatankuasa</h2></div><a class="smalllink" href="https://sites.google.com/view/pksds/jawatankuasa" target="_blank" rel="noopener">Senarai penuh & biro</a></div><p id="ajk-note" class="muted">Berdasarkan senarai pada laman asal. Sesi lantikan perlu disahkan oleh AJK.</p><div class="committee-grid" id="member-list"></div></div></section>
+ <section class="section wrap" id="galeri"><div class="sectionhead"><div><span class="eyebrow coral">LENSA SDS</span><h2>Wajah komuniti kita</h2></div></div><div class="gallery" id="gallery-list"></div></section>
+ <section class="section wrap" id="keselamatan"><div class="safety"><div class="safety-icon" aria-hidden="true">✚</div><div><h2>Keselamatan tanggungjawab bersama</h2><p>Kenali pasukan keselamatan SDS dan maklumat kesiapsiagaan bencana melalui saluran persatuan.</p></div><a class="button outline-light" href="https://sites.google.com/view/pksds/jawatankuasa/pasukan-keselamatan-sds" target="_blank" rel="noopener">Pasukan keselamatan</a></div></section>
+ <section class="section wrap" id="hubungi"><div class="contact-card"><div><span class="eyebrow coral">JOM BERHUBUNG</span><h2>Ada pertanyaan atau cadangan?</h2><p>Salurkan maklumat melalui saluran rasmi komuniti SDS.</p></div><div class="buttons"><a id="whatsapp-link" href="https://wasap.my/60179097521" target="_blank" rel="noopener" class="button primary">WhatsApp Setiausaha</a><a id="facebook-link" href="https://www.facebook.com/groups/318344716963480" target="_blank" rel="noopener" class="button outline">Facebook SDS</a></div></div></section>
+</main>
+<footer id="footer"><div class="wrap footinner"><div class="brand"><img src="assets/home-0.jpg" alt=""><span><strong>PKSDS.</strong><small>Persatuan Komuniti Seri Damai Sejahtera</small></span></div><div><a href="https://sites.google.com/view/pksds" target="_blank" rel="noopener">Laman asal PKSDS</a><span>© <span id="year"></span> PKSDS</span><a id="adminopen" href="#ruang-ajk" class="footer-admin">Log Masuk Admin</a></div></div></footer>
+<section id="admin-login" hidden>
+ <div class="login-card"><img src="assets/home-0.jpg" alt="Logo PKSDS"><h2>Log masuk pentadbir</h2><p>Gunakan akaun Google yang telah diberikan akses oleh pentadbir persatuan.</p><div id="login-status" class="login-status" role="status"></div><button class="button primary" id="google-login" disabled>Masuk dengan Google</button><button class="button outline" id="login-logout" hidden>Keluar dari akaun</button><button class="login-back" id="login-back">Kembali ke portal</button></div>
+</section>
+<section id="admin" hidden>
+ <div class="admin-layout">
+  <aside class="sidebar"><div class="admin-brand"><img src="assets/home-0.jpg" alt=""><div><strong>PKSDS</strong><small>Ruang AJK</small></div></div><p class="side-label">PENGURUSAN PORTAL</p>
+   <nav id="adminnav" aria-label="Menu pentadbiran"><button data-tab="home" class="selected">🏠 Laman utama</button><button data-tab="news">📰 Berita</button><button data-tab="notices">📣 Pengumuman</button><button data-tab="activities">📅 Aktiviti</button><button data-tab="members">👥 Barisan AJK</button><button data-tab="gallery">🖼️ Galeri gambar</button><button data-tab="contact">☎️ Pautan rasmi</button><button data-tab="admins">🔐 Akses pentadbir</button></nav>
+   <button class="side-back" id="publicback">Kembali ke portal</button><button class="side-back" id="logout">Log keluar</button>
+  </aside>
+  <div class="admin-main"><div class="admin-top"><div><h2 id="admin-title">Pengurusan laman utama</h2><p id="admin-subtitle">Kemaskini kandungan portal.</p></div><div class="admin-identity" id="admin-identity"></div></div>
+   <div id="seed-box" class="demo-alert" hidden><strong>Persediaan portal</strong><p>Jika ini pangkalan data baharu, import kandungan arkib laman asal PKSDS sekali sahaja.</p><button id="seed-btn" class="button primary">Import data asal</button></div>
+   <div id="admin-content"></div>
+  </div>
+ </div>
+</section>
+<dialog id="modal"><div class="modal-body"><button class="close-modal" aria-label="Tutup">×</button><div id="modal-content"></div></div></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body></html>

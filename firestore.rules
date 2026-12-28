@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // No anonymous writes and no access from non-Google or unverified identities.
+    function google() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function rolePath() {
+      return /databases/$(database)/documents/admins/$(request.auth.token.email.lower());
+    }
+    function hasRole(allowed) {
+      return google() && exists(rolePath())
+        && get(rolePath()).data.active == true
+        && get(rolePath()).data.role in allowed;
+    }
+    function owner() { return hasRole(['super_admin']); }
+    function admin() { return hasRole(['super_admin', 'admin']); }
+    function editor() { return hasRole(['super_admin', 'admin', 'editor']); }
+    function stringField(d, k, max) { return d[k] is string && d[k].size() <= max; }
+    function nonempty(d, k, max) { return stringField(d, k, max) && d[k].size() > 0; }
+    function rev(d) { return d.rev is int && d.rev >= 1; }
+    function fresh() { return request.resource.data.rev == 1; }
+    function nextRev() { return request.resource.data.rev == resource.data.rev + 1; }
+    function common(d) {
+      return d.published is bool && d.sort is int && rev(d);
+    }
+    function img(d) { return stringField(d, 'image', 200000); }
+    function link(d) { return !('link' in d) || stringField(d, 'link', 2048); }
+    function validRecord(g, d) {
+      return common(d) && (
+        (g == 'members' && d.keys().hasOnly(['name','role','image','published','sort','rev'])
+          && nonempty(d,'name',160) && nonempty(d,'role',120) && img(d))
+        || (g == 'gallery' && d.keys().hasOnly(['title','image','published','sort','rev'])
+          && nonempty(d,'title',160) && nonempty(d,'image',200000))
+        || ((g == 'news' || g == 'notices' || g == 'activities')
+          && d.keys().hasOnly(['title','category','date','body','link','image','published','sort','rev'])
+          && nonempty(d,'title',180) && nonempty(d,'category',60)
+          && stringField(d,'date',80) && nonempty(d,'body',8000)
+          && link(d) && (!('image' in d) || img(d)))
+      );
+    }
+    function known(g) { return g in ['news','notices','activities','members','gallery']; }
+    function canEdit(g) { return g == 'members' ? admin() : editor(); }
+    match /{group}/{recordId} {
+      // Public collection reads only see published records. Admins can see drafts only for permitted modules.
+      allow get: if known(group) && (canEdit(group) || resource.data.published == true);
+      allow list: if known(group) && request.query.limit <= 100
+        && (canEdit(group) || resource.data.published == true);
+      allow create: if known(group) && canEdit(group) && validRecord(group, request.resource.data) && fresh();
+      allow update: if known(group) && canEdit(group) && validRecord(group, request.resource.data) && nextRev();
+      allow delete: if known(group) && canEdit(group);
+    }
+    match /settings/home {
+      allow get: if true;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['title','description','image','caption','rev'])
+        && nonempty(request.resource.data,'title',180)
+        && nonempty(request.resource.data,'description',1000)
+        && stringField(request.resource.data,'caption',180)
+        && img(request.resource.data) && rev(request.resource.data)
+        && (resource == null ? fresh() : nextRev());
+    }
+    match /settings/contact {
+      allow get: if true;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['whatsapp','facebook','rev'])
+        && stringField(request.resource.data,'whatsapp',2048)
+        && stringField(request.resource.data,'facebook',2048)
+        && rev(request.resource.data)
+        && (resource == null ? fresh() : nextRev());
+    }
+    match /settings/setup {
+      allow get: if owner();
+      allow create: if owner() && request.resource.data.keys().hasOnly(['seeded'])
+        && request.resource.data.seeded == true;
+    }
+    match /admins/{email} {
+      function validAdmin(d) {
+        return d.keys().hasOnly(['role','active','rev']) && d.role in ['admin','editor']
+          && d.active is bool && rev(d);
+      }
+      allow get: if google() && (request.auth.token.email.lower() == email || owner()
+        || (admin() && (resource == null || resource.data.role == 'editor')));
+      // An Admin Persatuan may list only Editor grants, not other admins or the owner.
+      allow list: if request.query.limit <= 100
+        && (owner() || (admin() && resource.data.role == 'editor'));
+      // The initial super_admin is provisioned manually in Firebase Console.
+      // No client may create, promote, demote or delete any super_admin.
+      allow create: if validAdmin(request.resource.data) && fresh()
+        && (owner() || (admin() && request.resource.data.role == 'editor'));
+      allow update: if resource.data.role != 'super_admin'
+        && validAdmin(request.resource.data) && nextRev()
+        && (owner() || (admin() && resource.data.role == 'editor'
+          && request.resource.data.role == 'editor'));
+      allow delete: if false;
+    }
+    match /{path=**} { allow read, write: if false; }
+  }
+}
