@@ -150,3 +150,25 @@ test('Admin cannot touch another Admin or Super Admin even with a forged update'
  await assertSucceeds(updateDoc(doc(db,'admins','editor@example.com'),{active:false,rev:2}));
  await assertFails(setDoc(doc(editor(),'activities','revoked-write'),content()));
 });
+
+test('Four photo albums are supported for existing and new activity/gallery records only',async()=>{
+ const db=editor(),publicDb=anon(),photos={image:'assets/a.jpg',image2:'assets/b.jpg',image3:'assets/c.jpg',image4:'assets/d.jpg'};
+ const gallery={title:'Album program',published:true,sort:1,rev:1};
+ await assertSucceeds(setDoc(doc(db,'gallery','single'),{...gallery,image:photos.image}));
+ await assertSucceeds(setDoc(doc(db,'gallery','album'),{...gallery,...photos}));
+ await assertSucceeds(setDoc(doc(db,'activities','four'),{...content(),...photos}));
+ await assertSucceeds(getDoc(doc(publicDb,'gallery','album')));
+ await assertSucceeds(getDoc(doc(publicDb,'activities','four')));
+ await assertSucceeds(updateDoc(doc(db,'gallery','single'),{image2:photos.image2,rev:2}));
+ await assertFails(setDoc(doc(db,'gallery','empty'),gallery));
+ await assertFails(setDoc(doc(db,'gallery','hole'),{...gallery,image:photos.image,image3:photos.image3}));
+ await assertFails(setDoc(doc(db,'gallery','five'),{...gallery,...photos,image5:'assets/e.jpg'}));
+ await assertFails(setDoc(doc(db,'activities','too-big'),{...content(),...photos,image4:'x'.repeat(200001)}));
+ await assertFails(setDoc(doc(db,'activities','wrong-type'),{...content(),image:'assets/a.jpg',image2:123}));
+ await assertFails(setDoc(doc(db,'news','multi'),{...content(),...photos}));
+ await assertFails(setDoc(doc(db,'notices','multi'),{...content(),...photos}));
+ await assertFails(setDoc(doc(admin(),'members','multi'),{...member,image2:photos.image2}));
+ await assertFails(setDoc(doc(publicDb,'gallery','illegal'),{...gallery,...photos}));
+ await assertSucceeds(setDoc(doc(db,'gallery','private'),{...gallery,...photos,published:false}));
+ await assertFails(getDoc(doc(publicDb,'gallery','private')));
+});
