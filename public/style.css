@@ -10,3 +10,27 @@ body.admin-view #portal-status{display:none!important}
 .news-cards .article:first-child img[src="assets/home-0.jpg"]{object-fit:contain;padding:12px;background:#f7f8f2}
 .modal-body .article-full{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:590px){.news-cards .article img{height:205px}}
+
+/* Four-photo albums for activities and gallery; single-image cards stay unchanged. */
+.photo-mosaic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3px;width:100%;overflow:hidden;background:#e7efe4}
+.photo-mosaic.multi-2{grid-template-rows:minmax(0,1fr)}
+.photo-mosaic.multi-3 img:first-child{grid-row:span 2}
+.article .photo-mosaic{height:208px}
+.gallery button .photo-mosaic{height:183px}
+.article .photo-mosaic img,.gallery button .photo-mosaic img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;transform:none}
+.photo-fields{display:grid;gap:7px}
+.photo-fields>strong{font-size:.9rem;color:var(--deep)}
+.photo-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.photo-slot{display:grid;gap:6px;min-width:0}
+.photo-input-grid .photo-slot{border:1px solid var(--line);border-radius:9px;padding:10px;background:#f8faf6}
+.photo-input-grid .previewimg{width:100%;max-width:none;height:120px}
+.fields .remove-photo{display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:500;color:#a04434}
+.fields .remove-photo input{width:auto}
+.modal-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.modal-photo{border:1px solid var(--line);background:#f3f4ef;border-radius:9px;overflow:hidden;padding:0;min-width:0;cursor:zoom-in}
+.modal-photo img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.modal-photo.is-expanded{grid-column:1/-1;cursor:zoom-out}
+.modal-photo.is-expanded img{aspect-ratio:auto;max-height:65vh;object-fit:contain}
+.modal-body .photo-help{font-size:.8rem;color:var(--muted);margin:5px 0 12px}
+@media(max-width:850px){.article .photo-mosaic{height:165px}}
+@media(max-width:590px){.article .photo-mosaic{height:215px}.gallery button .photo-mosaic{height:140px}.photo-input-grid{grid-template-columns:1fr}.photo-input-grid .previewimg{height:150px}}
